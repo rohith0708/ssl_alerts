@@ -8,21 +8,68 @@ const { trackAction } = require('../analyticsTracker');
 
 const router = express.Router();
 
-// ---------------- Public 1-Click Acknowledge from Email ----------------
-router.get('/ack-email', async (req, res) => {
-  const token = req.query?.token;
-  if (!token) {
-    return res.status(400).send(`
-      <!DOCTYPE html>
-      <html><head><meta charset="utf-8"><title>Invalid Request — SSL Alerts</title>
+function escapeAckHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function renderAckPage({ title, heading, message, hostname = '', formToken = '', isError = false, alreadyDone = false }) {
+  const iconBg = isError ? '#FEE2E2' : (alreadyDone ? '#FEF3C7' : '#E6FBF8');
+  const iconColor = isError ? '#C6472F' : (alreadyDone ? '#B45309' : '#0D9488');
+  const iconChar = isError ? '!' : (alreadyDone ? '✓' : '🔕');
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>${escapeAckHtml(title)} — SSL Alerts</title>
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#F4F7F8;padding:40px 16px;text-align:center;color:#0A2740;} .card{max-width:440px;margin:40px auto;background:#fff;border-radius:12px;padding:32px;border:1px solid #E3E9EA;box-shadow:0 4px 12px rgba(0,0,0,0.05);}</style>
-      </head><body><div class="card">
-        <h2 style="color:#C6472F;">Missing Token</h2>
-        <p>No acknowledgment token was provided in this link.</p>
-        <a href="/dashboard.html" style="display:inline-block;margin-top:16px;background:#0A2740;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Go to Dashboard</a>
-      </div></body></html>
-    `);
+      <meta name="robots" content="noindex, nofollow">
+      <meta property="og:title" content="${escapeAckHtml(title)} — SSL Alerts">
+      <meta property="og:description" content="Manage SSL expiry alert notifications for your domain.">
+      <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #F4F7F8; margin: 0; padding: 40px 16px; color: #0A2740; text-align: center; }
+        .card { max-width: 480px; margin: 40px auto; background: #ffffff; border-radius: 14px; padding: 36px 28px; border: 1px solid #E3E9EA; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+        .icon { width: 56px; height: 56px; line-height: 56px; border-radius: 50%; background: ${iconBg}; color: ${iconColor}; font-size: 26px; margin: 0 auto 16px; font-weight: bold; }
+        h2 { margin: 0 0 12px; font-size: 22px; color: ${isError ? '#C6472F' : '#0A2740'}; }
+        p { color: #4A5B66; font-size: 15px; line-height: 1.6; margin: 0 0 24px; }
+        .domain-badge { display: inline-block; background: #F1F5F9; border: 1px solid #CBD5E1; padding: 4px 12px; border-radius: 6px; font-family: monospace; font-size: 14px; margin-bottom: 10px; color: #1E293B; font-weight: 600; }
+        .btn { display: inline-block; background: #1BC7B5; color: #0A2740; font-weight: 700; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-size: 14px; border: none; cursor: pointer; }
+        .btn:hover { background: #16A89A; }
+        .btn-navy { display: inline-block; background: #0A2740; color: #ffffff; font-weight: 600; padding: 11px 22px; border-radius: 8px; text-decoration: none; font-size: 14px; }
+      </style>
+    </head>
+    <body>
+      <div class="card">
+        <div class="icon">${iconChar}</div>
+        ${hostname ? `<div class="domain-badge">${escapeAckHtml(hostname)}</div>` : ''}
+        <h2>${escapeAckHtml(heading)}</h2>
+        <p>${message}</p>
+        ${formToken ? `
+          <form method="POST" action="/api/domains/ack-email" style="margin-bottom:14px;">
+            <input type="hidden" name="token" value="${escapeAckHtml(formToken)}">
+            <button type="submit" class="btn">✓ Confirm &amp; Pause Repeat Alerts</button>
+          </form>
+        ` : `<a href="/dashboard.html" class="btn-navy">Open SSL Alerts Dashboard →</a>`}
+      </div>
+    </body>
+    </html>
+  `;
+}
+
+// ---------------- Public 1-Click Acknowledge from Email / WhatsApp / Teams ----------------
+// IMPORTANT: GET must stay read-only so messaging link previews (WhatsApp, Teams, Defender Safe Links)
+// never auto-acknowledge/pause alerts before a human clicks confirm.
+router.get('/ack-email', async (req, res) => {
+  const token = String(req.query?.token || '').trim();
+  if (!token) {
+    return res.status(400).send(renderAckPage({
+      title: 'Invalid Request',
+      heading: 'Missing Token',
+      message: 'No acknowledgment token was provided in this link.',
+      isError: true
+    }));
   }
 
   try {
@@ -34,62 +81,85 @@ router.get('/ack-email', async (req, res) => {
 
     const domain = await db.getOne('SELECT * FROM domains WHERE id = ?', [decoded.domainId]);
     if (!domain) {
-      return res.status(404).send(`
-        <!DOCTYPE html>
-        <html><head><meta charset="utf-8"><title>Not Found — SSL Alerts</title>
-        <style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#F4F7F8;padding:40px 16px;text-align:center;color:#0A2740;} .card{max-width:440px;margin:40px auto;background:#fff;border-radius:12px;padding:32px;border:1px solid #E3E9EA;}</style>
-        </head><body><div class="card">
-          <h2>Domain Not Found</h2>
-          <p>This domain may have already been removed from monitoring.</p>
-          <a href="/dashboard.html" style="display:inline-block;margin-top:16px;background:#0A2740;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Go to Dashboard</a>
-        </div></body></html>
-      `);
+      return res.status(404).send(renderAckPage({
+        title: 'Not Found',
+        heading: 'Domain Not Found',
+        message: 'This domain may have already been removed from monitoring.',
+        isError: true
+      }));
+    }
+
+    if (domain.alert_acknowledged) {
+      return res.send(renderAckPage({
+        title: 'Alert Already Paused',
+        heading: 'Alerts Already Paused',
+        hostname: domain.hostname,
+        message: `Repeat alerts for <strong>${escapeAckHtml(domain.hostname)}</strong> are already paused until the certificate status changes or renews.`,
+        alreadyDone: true
+      }));
+    }
+
+    return res.send(renderAckPage({
+      title: 'Acknowledge Alert',
+      heading: 'Pause Repeat Expiry Alerts?',
+      hostname: domain.hostname,
+      message: `Confirm below to acknowledge this warning for <strong>${escapeAckHtml(domain.hostname)}</strong> and pause repeat reminders until the certificate renews or changes status.`,
+      formToken: token
+    }));
+  } catch (err) {
+    return res.status(400).send(renderAckPage({
+      title: 'Expired Link',
+      heading: 'Link Expired or Invalid',
+      message: 'This acknowledgment link has expired or is invalid. Please log in to manage your domains directly.',
+      isError: true
+    }));
+  }
+});
+
+router.post('/ack-email', express.urlencoded({ extended: false }), async (req, res) => {
+  const token = String(req.body?.token || req.query?.token || '').trim();
+  if (!token) {
+    return res.status(400).send(renderAckPage({
+      title: 'Invalid Request',
+      heading: 'Missing Token',
+      message: 'No acknowledgment token was provided.',
+      isError: true
+    }));
+  }
+
+  try {
+    const secret = process.env.JWT_SECRET || 'harisree-ssl-jwt-secret';
+    const decoded = jwt.verify(token, secret);
+    if (!decoded || decoded.action !== 'ack' || !decoded.domainId) {
+      throw new Error('Invalid token structure');
+    }
+
+    const domain = await db.getOne('SELECT * FROM domains WHERE id = ?', [decoded.domainId]);
+    if (!domain) {
+      return res.status(404).send(renderAckPage({
+        title: 'Not Found',
+        heading: 'Domain Not Found',
+        message: 'This domain may have already been removed from monitoring.',
+        isError: true
+      }));
     }
 
     await db.execute('UPDATE domains SET alert_acknowledged = 1, consecutive_alerts = 0 WHERE id = ?', [domain.id]);
     await db.execute('INSERT INTO alert_log (domain_id, user_id, status) VALUES (?, ?, ?)', [domain.id, domain.user_id, 'acknowledged']);
 
-    res.send(`
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="utf-8">
-        <title>Alert Acknowledged — SSL Alerts</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #F4F7F8; margin: 0; padding: 40px 16px; color: #0A2740; text-align: center; }
-          .card { max-width: 480px; margin: 40px auto; background: #ffffff; border-radius: 14px; padding: 36px 28px; border: 1px solid #E3E9EA; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
-          .icon { width: 56px; height: 56px; line-height: 56px; border-radius: 50%; background: #E6FBF8; color: #0D9488; font-size: 28px; margin: 0 auto 16px; font-weight: bold; }
-          h2 { margin: 0 0 12px; font-size: 22px; color: #0A2740; }
-          p { color: #4A5B66; font-size: 15px; line-height: 1.6; margin: 0 0 24px; }
-          .domain-badge { display: inline-block; background: #F1F5F9; border: 1px solid #CBD5E1; padding: 4px 12px; border-radius: 6px; font-family: monospace; font-size: 14px; margin-bottom: 8px; color: #1E293B; font-weight: 600; }
-          .btn { display: inline-block; background: #1BC7B5; color: #0A2740; font-weight: 700; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-size: 14px; }
-          .btn:hover { background: #16A89A; }
-        </style>
-      </head>
-      <body>
-        <div class="card">
-          <div class="icon">✓</div>
-          <div class="domain-badge">${domain.hostname}</div>
-          <h2>Alert Acknowledged &amp; Snoozed</h2>
-          <p>Repeat notifications for <strong>${domain.hostname}</strong> have been paused. You will not receive further alerts until the certificate status changes or renews.</p>
-          <a href="/dashboard.html" class="btn">Open SSL Alerts Dashboard →</a>
-        </div>
-      </body>
-      </html>
-    `);
+    return res.send(renderAckPage({
+      title: 'Alert Acknowledged',
+      heading: 'Alert Acknowledged & Snoozed',
+      hostname: domain.hostname,
+      message: `Repeat notifications for <strong>${escapeAckHtml(domain.hostname)}</strong> have been paused. You will not receive further alerts until the certificate status changes or renews.`
+    }));
   } catch (err) {
-    res.status(400).send(`
-      <!DOCTYPE html>
-      <html><head><meta charset="utf-8"><title>Expired Link — SSL Alerts</title>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#F4F7F8;padding:40px 16px;text-align:center;color:#0A2740;} .card{max-width:440px;margin:40px auto;background:#fff;border-radius:12px;padding:32px;border:1px solid #E3E9EA;}</style>
-      </head><body><div class="card">
-        <h2 style="color:#C6472F;">Link Expired or Invalid</h2>
-        <p>This 1-click acknowledgment link has expired or is invalid. Please log in to manage your domains directly.</p>
-        <a href="/login.html" style="display:inline-block;margin-top:16px;background:#0A2740;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Log in to SSL Alerts</a>
-      </div></body></html>
-    `);
+    return res.status(400).send(renderAckPage({
+      title: 'Expired Link',
+      heading: 'Link Expired or Invalid',
+      message: 'This acknowledgment link has expired or is invalid. Please log in to manage your domains directly.',
+      isError: true
+    }));
   }
 });
 
@@ -235,6 +305,13 @@ router.post('/:id/check-now', async (req, res) => {
 
 router.post('/:id/acknowledge', async (req, res) => {
   const info = await db.execute('UPDATE domains SET alert_acknowledged = 1, consecutive_alerts = 0 WHERE id = ? AND user_id = ?', [req.params.id, req.userId]);
+  if (info.affectedRows === 0) return res.status(404).json({ error: 'Domain not found.' });
+  const domain = await db.getOne('SELECT * FROM domains WHERE id = ? AND user_id = ?', [req.params.id, req.userId]);
+  res.json({ domain });
+});
+
+router.post('/:id/unacknowledge', async (req, res) => {
+  const info = await db.execute('UPDATE domains SET alert_acknowledged = 0, consecutive_alerts = 0 WHERE id = ? AND user_id = ?', [req.params.id, req.userId]);
   if (info.affectedRows === 0) return res.status(404).json({ error: 'Domain not found.' });
   const domain = await db.getOne('SELECT * FROM domains WHERE id = ? AND user_id = ?', [req.params.id, req.userId]);
   res.json({ domain });

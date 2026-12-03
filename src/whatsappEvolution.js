@@ -213,7 +213,7 @@ async function sendWhatsAppAlert({
       options: {
         delay: 1200,
         presence: 'composing',
-        linkPreview: true
+        linkPreview: false
       }
     })
   });

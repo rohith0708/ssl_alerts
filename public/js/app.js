@@ -115,8 +115,11 @@ function domainRowHTML(d) {
         </div>
       </div>
       <div class="domain-col-actions">
-        ${isAlertable && !d.alert_acknowledged
-          ? `<button class="btn btn-accent btn-sm" data-action="ack">Acknowledge</button>` : ''}
+        ${isAlertable
+          ? (!d.alert_acknowledged
+              ? `<button class="btn btn-ack btn-sm" data-action="ack" title="Pause repeat expiry alerts until status changes">Acknowledge</button>`
+              : `<button class="btn btn-resume btn-sm" data-action="unack" title="Resume repeat expiry alerts for this domain">Resume Alerts</button>`)
+          : ''}
         ${isInternal ? `<button class="btn btn-ghost btn-sm" data-action="update-cert" title="Update or renew this internal certificate">Update Cert</button>` : `<button class="btn btn-ghost btn-sm" data-action="check">Re-check</button>`}
         <button class="btn btn-danger btn-sm" data-action="delete">Remove</button>
       </div>
@@ -881,8 +884,25 @@ document.getElementById('domainList').addEventListener('click', async (e) => {
     btn.textContent = 'Acknowledging…';
     btn.disabled = true;
     try {
-      await fetch(`/api/domains/${id}/acknowledge`, { method: 'POST' });
+      const res = await fetch(`/api/domains/${id}/acknowledge`, { method: 'POST' });
+      if (!res.ok) throw new Error('Failed to acknowledge alert');
       toast('Alerts paused for this domain until its status changes.');
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      loadDomains();
+    }
+  }
+
+  if (btn.dataset.action === 'unack') {
+    btn.textContent = 'Resuming…';
+    btn.disabled = true;
+    try {
+      const res = await fetch(`/api/domains/${id}/unacknowledge`, { method: 'POST' });
+      if (!res.ok) throw new Error('Failed to resume alerts');
+      toast('Repeat alerts resumed for this domain.');
+    } catch (err) {
+      toast(err.message, true);
     } finally {
       loadDomains();
     }
