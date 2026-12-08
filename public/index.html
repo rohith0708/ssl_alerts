@@ -16,7 +16,7 @@
 <meta property="og:image" content="https://sslalerts.info/assets/mark.svg">
 
 <link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
-<link rel="stylesheet" href="/css/style.css?v=32">
+<link rel="stylesheet" href="/css/style.css?v=20261208-seo-v1">
 </head>
 <body class="landing-page-3d">
 
@@ -27,8 +27,9 @@
     <div class="topnav topnav-3d-split">
       <div class="topnav-left-links">
         <a href="#features">Features</a>
-        <a href="/dashboard#certificates">Cert Generator</a>
-        <a href="/dashboard#ssl-tools">SSL Tools</a>
+        <a href="/csr-generator">Cert Generator</a>
+        <a href="/ssl-tools">SSL Tools</a>
+        <a href="/dns-lookup">DNS Lookup</a>
       </div>
       <a href="/" class="brand topnav-center-brand">
         <img src="/assets/mark.svg" alt="SSL Alerts">
@@ -510,16 +511,19 @@
       <div class="icon">🔐</div>
       <h3>Let's Encrypt (DNS-01)</h3>
       <p>Generate authentic, browser-trusted 90-day certificates using DNS challenge verification. No server agent or root SSH access required. Instant PEM bundle download.</p>
+      <p style="margin-top:10px;"><a href="/letsencrypt-certificate-generator" style="color:var(--teal-dark); font-weight:600; font-size:13.5px; text-decoration:none;">Open Let's Encrypt Generator &rarr;</a></p>
     </div>
     <div class="feature">
       <div class="icon">📜</div>
       <h3>Self-Signed &amp; Root CA Bundles</h3>
       <p>Create custom internal Root CAs and domain certificates for local development, staging servers, and IoT. Includes <code>ca.crt</code> to install into your OS for trusted certificates.</p>
+      <p style="margin-top:10px;"><a href="/self-signed-certificate-generator" style="color:var(--teal-dark); font-weight:600; font-size:13.5px; text-decoration:none;">Open Self-Signed Generator &rarr;</a></p>
     </div>
     <div class="feature">
       <div class="icon">📝</div>
       <h3>CSR &amp; Private Key Generator</h3>
       <p>Generate standard Certificate Signing Requests (CSR) with secure 2048-bit RSA private keys. Ready to copy and submit to DigiCert, Sectigo, GlobalSign, and more.</p>
+      <p style="margin-top:10px;"><a href="/csr-generator" style="color:var(--teal-dark); font-weight:600; font-size:13.5px; text-decoration:none;">Open CSR Generator &rarr;</a></p>
     </div>
     <div class="feature">
       <div class="icon">📦</div>
@@ -538,7 +542,7 @@
     </div>
   </div>
   <div style="text-align:center; margin-top:32px;">
-    <a href="/dashboard#certificates" class="btn btn-primary">Open Certificate Generator Dashboard →</a>
+    <a href="/csr-generator" class="btn btn-primary">Try Free Certificate Generators &rarr;</a>
   </div>
 </section>
 
@@ -552,35 +556,41 @@
       <div class="icon">🔍</div>
       <h3>Certificate Decoder</h3>
       <p>Paste any X.509 certificate in PEM format to inspect Common Name, Subject Alternative Names (SANs), validity window, serial number, and SHA256 fingerprints.</p>
+      <p style="margin-top:10px;"><a href="/certificate-decoder" style="color:var(--teal-dark); font-weight:600; font-size:13.5px; text-decoration:none;">Open Certificate Decoder &rarr;</a></p>
     </div>
     <div class="feature">
       <div class="icon">📋</div>
       <h3>CSR Decoder</h3>
       <p>Decode CSR requests before submitting to public CAs. Verify the subject details, organization, key algorithm, and requested domain names.</p>
+      <p style="margin-top:10px;"><a href="/csr-decoder" style="color:var(--teal-dark); font-weight:600; font-size:13.5px; text-decoration:none;">Open CSR Decoder &rarr;</a></p>
     </div>
     <div class="feature">
       <div class="icon">🔑</div>
       <h3>Key &amp; Certificate Matcher</h3>
       <p>Verify whether a private key matches a given certificate before deploying to production. Supports both RSA modulus verification and ECDSA public key comparison.</p>
+      <p style="margin-top:10px;"><a href="/ssl-key-matcher" style="color:var(--teal-dark); font-weight:600; font-size:13.5px; text-decoration:none;">Open Key Matcher &rarr;</a></p>
     </div>
     <div class="feature">
       <div class="icon">🌐</div>
       <h3>Live Installation Checker</h3>
       <p>Test any public hostname and port over a live TLS handshake. View negotiated TLS protocol (TLS 1.2/1.3), cipher suite, and certificate authorization status.</p>
+      <p style="margin-top:10px;"><a href="/ssl-checker" style="color:var(--teal-dark); font-weight:600; font-size:13.5px; text-decoration:none;">Open SSL Checker &rarr;</a></p>
     </div>
     <div class="feature">
       <div class="icon">🔗</div>
       <h3>Certificate Chain Validator</h3>
       <p>Paste a full certificate chain to detect broken hierarchies, missing intermediate certificates, and verify whether the chain ends at a valid Root CA.</p>
+      <p style="margin-top:10px;"><a href="/certificate-chain-validator" style="color:var(--teal-dark); font-weight:600; font-size:13.5px; text-decoration:none;">Open Chain Validator &rarr;</a></p>
     </div>
     <div class="feature">
       <div class="icon">🧪</div>
-      <h3>Qualys SSL Labs Test</h3>
-      <p>Deep-dive server security analysis. Launch a comprehensive SSL Labs audit to grade your server's cipher strength, forward secrecy, and vulnerabilities.</p>
+      <h3>Free DNS Lookup</h3>
+      <p>Inspect live A, AAAA, CNAME, MX, NS, TXT, and CAA DNS records instantly to debug propagation issues and ACME challenges.</p>
+      <p style="margin-top:10px;"><a href="/dns-lookup" style="color:var(--teal-dark); font-weight:600; font-size:13.5px; text-decoration:none;">Open DNS Lookup &rarr;</a></p>
     </div>
   </div>
   <div style="text-align:center; margin-top:32px;">
-    <a href="/dashboard#ssl-tools" class="btn btn-primary">Open SSL Diagnostic Tools Dashboard →</a>
+    <a href="/ssl-tools" class="btn btn-primary">Explore All Free SSL &amp; DNS Tools &rarr;</a>
   </div>
 </section>
 
@@ -632,11 +642,19 @@
       </div>
     </div>
     <div class="footer-col">
+      <div class="footer-col-title">Free Tools</div>
+      <a href="/ssl-checker">SSL Checker</a>
+      <a href="/dns-lookup">DNS Lookup</a>
+      <a href="/certificate-decoder">Cert Decoder</a>
+      <a href="/csr-generator">CSR Generator</a>
+      <a href="/self-signed-certificate-generator">Self-Signed SSL</a>
+      <a href="/letsencrypt-certificate-generator">Let's Encrypt SSL</a>
+    </div>
+    <div class="footer-col">
       <div class="footer-col-title">Product</div>
       <a href="#pricing">Pricing</a>
       <a href="/docs">Documentation</a>
-      <a href="/dashboard#certificates">Cert Generator</a>
-      <a href="/dashboard#ssl-tools">SSL Tools</a>
+      <a href="/ssl-tools">All Free Tools</a>
       <a href="/signup">Start free</a>
     </div>
     <div class="footer-col">

@@ -19,6 +19,7 @@ const { COOKIE_NAME, JWT_SECRET } = require('./src/auth');
 const { db } = require('./src/db');
 const { securityHeadersMiddleware } = require('./src/security');
 const { trackPageViewMiddleware, trackAction } = require('./src/analyticsTracker');
+const { TOOLS_META, renderToolPage, renderToolsHubPage } = require('./src/seoToolsPages');
 
 const app = express();
 app.disable('x-powered-by');
@@ -90,13 +91,25 @@ async function redirectIfLoggedIn(req, res, next) {
 
 app.get(['/login', '/login.html', '/signup', '/signup.html'], redirectIfLoggedIn);
 
-// Direct tool and doc URLs to unified dashboard sections
-app.get(['/tools', '/tools.html', '/dns-lookup'], (req, res) => {
-  res.redirect(302, '/dashboard#dns-lookup');
+// Dedicated indexable SEO tool pages (Option A: clean URLs without #hash redirects)
+app.get(['/tools', '/tools.html'], (req, res) => {
+  const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+  res.redirect(301, '/dns-lookup' + qs);
 });
-app.get(['/docs', '/docs.html'], (req, res) => {
-  res.redirect(302, '/dashboard#docs');
+
+app.get('/ssltools', (req, res) => {
+  res.redirect(301, '/ssl-tools');
 });
+
+app.get('/ssl-tools', (req, res) => {
+  res.type('html').send(renderToolsHubPage());
+});
+
+for (const tool of TOOLS_META) {
+  app.get('/' + tool.slug, (req, res) => {
+    res.type('html').send(renderToolPage(tool.slug));
+  });
+}
 
 // Admin panel is isolated in dedicated container (harisree-admin-panel on port 3005)
 // Explicitly reject any admin URLs on this customer container with 404 Not Found
